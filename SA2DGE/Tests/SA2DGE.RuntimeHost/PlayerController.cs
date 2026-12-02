@@ -145,6 +145,35 @@ internal sealed class PlayerController
 
         _collisionBounds = bounds;
     }
+    
+    
+    /// <summary>
+    /// Adds collision obstacles without removing existing ones.
+    /// </summary>
+    public void AddCollisionBounds(
+        IEnumerable<Rectangle> collisionBounds)
+    {
+        ArgumentNullException.ThrowIfNull(collisionBounds);
+
+        Rectangle[] additionalBounds = collisionBounds.ToArray();
+
+        foreach (Rectangle bound in additionalBounds)
+        {
+            if (!float.IsFinite(bound.X) ||
+                !float.IsFinite(bound.Y) ||
+                !float.IsFinite(bound.Width) ||
+                !float.IsFinite(bound.Height))
+            {
+                throw new ArgumentException(
+                    "Collision bounds must contain finite values.",
+                    nameof(collisionBounds));
+            }
+        }
+
+        _collisionBounds = _collisionBounds
+            .Concat(additionalBounds)
+            .ToArray();
+    }
 
     public void Update(float deltaTime)
     {

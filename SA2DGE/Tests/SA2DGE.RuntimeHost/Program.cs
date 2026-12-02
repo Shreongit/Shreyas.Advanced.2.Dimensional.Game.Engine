@@ -117,6 +117,71 @@ private Texture2D LoadPngTexture(string filePath)
 }
 
 
+private static Rectangle[] BuildTilemapCollisionBounds(
+    Tilemap tilemap,
+    Vector2 tilemapPosition,
+    Vector2 tileSize,
+    int solidTileId)
+{
+    List<Rectangle> bounds = new();
+
+    for (int y = 0; y < tilemap.Height; y++)
+    {
+        for (int x = 0; x < tilemap.Width; x++)
+        {
+            if (tilemap.GetTile(x, y) != solidTileId)
+                continue;
+
+            bounds.Add(new Rectangle(
+                tilemapPosition.X + x * tileSize.X,
+                tilemapPosition.Y + y * tileSize.Y,
+                tileSize.X,
+                tileSize.Y));
+        }
+    }
+
+    return bounds.ToArray();
+}
+
+
+private Texture2D CreateGroundTexture()
+{
+    const int width = 96;
+    const int height = 32;
+    
+
+    byte[] pixels = new byte[width * height * 4];
+
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            bool secondTile = x >= 32 && x < 64;
+            bool thirdTile = x >= 64;
+
+            int index = (y * width + x) * 4;
+
+            pixels[index] = thirdTile ? (byte)10 :
+                secondTile ? (byte)22 : (byte)18;
+
+            pixels[index + 1] = thirdTile ? (byte)28 :
+                secondTile ? (byte)53 : (byte)48;
+
+            pixels[index + 2] = thirdTile ? (byte)38 :
+                secondTile ? (byte)69 : (byte)64;
+
+            pixels[index + 3] = 255;
+        }
+    }
+
+    return Graphics!.CreateTexture2D(
+        width,
+        height,
+        TextureFormat.RGBA8,
+        pixels);
+}
+
+
 public override void Initialize()
 {
     Console.WriteLine("SA2DGE initialized.");
@@ -174,14 +239,24 @@ public override void Initialize()
             "Tileset",
             "tileset_arranged.png"));
 
-    _tilesetTexture = LoadPngTexture(tilesetPath);
+    _tilesetTexture = CreateGroundTexture();
 
     _tileset = new Tileset(_tilesetTexture);
+
+    _tileset.Add(0, 0, 0, 32, 32);
+    _tileset.Add(1, 32, 0, 32, 32);
+    _tileset.Add(2, 64, 0, 32, 32);
+
+    Console.WriteLine(
+        $"Ground tiles registered: {_tileset.Count}");
     
     // Stage 7.3.5: Ground texture regions.
 
-    _tileset.Add(0, 0, 192, 32, 32);
-    _tileset.Add(1, 96, 192, 32, 32);
+    // Stage 7.3.5.1: Ground atlas inspection.
+
+    // Stage 7.3.5.1: Test lower atlas ground region.
+
+    
 
     Console.WriteLine(
         $"Ground tiles registered: {_tileset.Count}");
@@ -219,19 +294,40 @@ public override void Initialize()
     
     // Stage 7.3.5: Generate terrain.
 
-    Random random = new Random(42);
+    // Stage 7.3.5: Primary ground tile verification.
+
+    // Stage 7.3.6: Structured terrain generation.
+
+    _tilemap.Fill(0);
+
+// Create a secondary ground region.
+    for (int y = 6; y < 12; y++)
+    {
+        for (int x = 10; x < 20; x++)
+        {
+            _tilemap.SetTile(x, y, 1);
+        }
+    }
+    
+    // Stage 7.3.7: Create outer terrain boundary.
+
+    for (int x = 0; x < _tilemap.Width; x++)
+    {
+        _tilemap.SetTile(x, 0, 2);
+        _tilemap.SetTile(x, _tilemap.Height - 1, 2);
+    }
 
     for (int y = 0; y < _tilemap.Height; y++)
     {
-        for (int x = 0; x < _tilemap.Width; x++)
-        {
-            int tileId = random.Next(100) < 85
-                ? 0
-                : 1;
-
-            _tilemap.SetTile(x, y, tileId);
-        }
+        _tilemap.SetTile(0, y, 2);
+        _tilemap.SetTile(_tilemap.Width - 1, y, 2);
     }
+
+    Console.WriteLine(
+        "Stage 7.3.6: Structured terrain generated.");
+
+    Console.WriteLine(
+        "Primary ground tile verification.");
 
     Console.WriteLine(
         "Stage 7.3.5: Terrain generated.");
@@ -401,6 +497,29 @@ public override void Initialize()
         seed: 42);
 
     _environmentManager.SynchronizeCollisionBounds(_playerController);
+    
+    
+    
+    // Stage 7.3.8: Integrate tilemap collision.
+
+    Vector2 tilemapPosition = new(
+        (WorldWidth - (_tilemap!.Width * 32.0f)) / 2.0f,
+        (WorldHeight - (_tilemap.Height * 32.0f)) / 2.0f);
+
+    Vector2 tileSize = new(32.0f, 32.0f);
+
+    Rectangle[] tilemapCollisionBounds =
+        BuildTilemapCollisionBounds(
+            _tilemap,
+            tilemapPosition,
+            tileSize,
+            solidTileId: 2);
+
+    _playerController.AddCollisionBounds(
+        tilemapCollisionBounds);
+
+    Console.WriteLine(
+        $"Stage 7.3.8: Registered {tilemapCollisionBounds.Length} tilemap collision bounds.");
 
     Console.WriteLine(
         "Stage 4.7.5: Idle, Walk, and Run animations registered.");
