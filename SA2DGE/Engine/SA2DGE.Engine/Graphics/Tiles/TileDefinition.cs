@@ -17,10 +17,16 @@ public sealed class TileDefinition
     /// Gets the texture region occupied by this tile.
     /// </summary>
     public TextureRegion Region { get; }
+    
+    /// <summary>
+    /// Gets whether this tile blocks player movement.
+    /// </summary>
+    public bool IsSolid { get; }
 
     public TileDefinition(
         int id,
-        TextureRegion region)
+        TextureRegion region,
+        bool isSolid = false)
     {
         if (id < 0)
         {
@@ -38,5 +44,6 @@ public sealed class TileDefinition
 
         Id = id;
         Region = region;
+        IsSolid = isSolid;
     }
 }

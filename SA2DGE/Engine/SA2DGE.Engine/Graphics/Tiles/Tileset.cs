@@ -59,12 +59,16 @@ public sealed class Tileset
     /// <summary>
     /// Creates and registers a tile using pixel coordinates.
     /// </summary>
+    ///
+    
+    
     public TileDefinition Add(
         int id,
         int x,
         int y,
         int width,
-        int height)
+        int height,
+        bool isSolid = false)
     {
         TextureRegion region = new(
             Texture,
@@ -73,7 +77,10 @@ public sealed class Tileset
             width,
             height);
 
-        TileDefinition tile = new(id, region);
+        TileDefinition tile = new(
+            id,
+            region,
+            isSolid);
 
         Add(tile);
 

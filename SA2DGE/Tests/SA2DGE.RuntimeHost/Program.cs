@@ -120,8 +120,8 @@ private Texture2D LoadPngTexture(string filePath)
 private static Rectangle[] BuildTilemapCollisionBounds(
     Tilemap tilemap,
     Vector2 tilemapPosition,
-    Vector2 tileSize,
-    int solidTileId)
+    Vector2 tileSize
+    )
 {
     List<Rectangle> bounds = new();
 
@@ -129,7 +129,9 @@ private static Rectangle[] BuildTilemapCollisionBounds(
     {
         for (int x = 0; x < tilemap.Width; x++)
         {
-            if (tilemap.GetTile(x, y) != solidTileId)
+            TileDefinition? tile = tilemap.GetTileDefinition(x, y);
+
+            if (tile is null || !tile.IsSolid)
                 continue;
 
             bounds.Add(new Rectangle(
@@ -243,9 +245,9 @@ public override void Initialize()
 
     _tileset = new Tileset(_tilesetTexture);
 
-    _tileset.Add(0, 0, 0, 32, 32);
-    _tileset.Add(1, 32, 0, 32, 32);
-    _tileset.Add(2, 64, 0, 32, 32);
+    _tileset.Add(0, 0, 0, 32, 32, isSolid: false);
+    _tileset.Add(1, 32, 0, 32, 32, isSolid: false);
+    _tileset.Add(2, 64, 0, 32, 32, isSolid: true);
 
     Console.WriteLine(
         $"Ground tiles registered: {_tileset.Count}");
@@ -512,8 +514,8 @@ public override void Initialize()
         BuildTilemapCollisionBounds(
             _tilemap,
             tilemapPosition,
-            tileSize,
-            solidTileId: 2);
+            tileSize
+            );
 
     _playerController.AddCollisionBounds(
         tilemapCollisionBounds);
