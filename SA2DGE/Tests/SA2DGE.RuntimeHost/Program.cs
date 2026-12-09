@@ -244,10 +244,25 @@ public override void Initialize()
     _tilesetTexture = CreateGroundTexture();
 
     _tileset = new Tileset(_tilesetTexture);
+    
+    
+    // Ground
+    _tileset.Add(
+        0, 0, 0, 32, 32,
+        isSolid: false,
+        terrainType: TerrainType.Ground);
 
-    _tileset.Add(0, 0, 0, 32, 32, isSolid: false);
-    _tileset.Add(1, 32, 0, 32, 32, isSolid: false);
-    _tileset.Add(2, 64, 0, 32, 32, isSolid: true);
+// Alternate ground
+    _tileset.Add(
+        1, 32, 0, 32, 32,
+        isSolid: false,
+        terrainType: TerrainType.Ground);
+
+// Boundary wall
+    _tileset.Add(
+        2, 64, 0, 32, 32,
+        isSolid: true,
+        terrainType: TerrainType.Wall);
 
     Console.WriteLine(
         $"Ground tiles registered: {_tileset.Count}");

@@ -62,13 +62,16 @@ public sealed class Tileset
     ///
     
     
+    
+    
     public TileDefinition Add(
         int id,
         int x,
         int y,
         int width,
         int height,
-        bool isSolid = false)
+        bool isSolid = false,
+        TerrainType terrainType = TerrainType.Ground)
     {
         TextureRegion region = new(
             Texture,
@@ -80,7 +83,8 @@ public sealed class Tileset
         TileDefinition tile = new(
             id,
             region,
-            isSolid);
+            isSolid,
+            terrainType);
 
         Add(tile);
 

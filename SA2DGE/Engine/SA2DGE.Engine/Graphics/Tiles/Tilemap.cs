@@ -150,6 +150,20 @@ public TileDefinition? GetTileDefinition(int x, int y)
     return Tileset.Get(tileId);
 }
 
+
+
+/// <summary>
+/// Gets the terrain category at the specified grid position.
+/// Returns null when the cell is empty.
+/// </summary>
+public TerrainType? GetTerrainType(int x, int y)
+{
+    TileDefinition? tile = GetTileDefinition(x, y);
+
+    return tile?.TerrainType;
+}
+
+
 /// <summary>
 /// Attempts to retrieve the tile definition at a grid position.
 /// Returns false for empty cells.

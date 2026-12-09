@@ -22,11 +22,19 @@ public sealed class TileDefinition
     /// Gets whether this tile blocks player movement.
     /// </summary>
     public bool IsSolid { get; }
-
+    
+    /// <summary>
+    /// Gets the terrain category represented by this tile.
+    /// </summary>
+    public TerrainType TerrainType { get; }
+    
+    
+    
     public TileDefinition(
         int id,
         TextureRegion region,
-        bool isSolid = false)
+        bool isSolid = false,
+        TerrainType terrainType = TerrainType.Ground)
     {
         if (id < 0)
         {
@@ -45,5 +53,6 @@ public sealed class TileDefinition
         Id = id;
         Region = region;
         IsSolid = isSolid;
+        TerrainType = terrainType;
     }
 }
