@@ -15,11 +15,32 @@ internal sealed class PlayerController
 
     private Rectangle[] _collisionBounds = Array.Empty<Rectangle>();
     private float _moveSpeed;
+    private float _terrainSpeedMultiplier = 1.0f;
     private bool _isMoving;
 
     public Vector2 Position { get; private set; }
 
     public bool IsFacingLeft { get; private set; }
+    
+    
+    /// <summary>
+    /// Gets or sets the current terrain movement speed multiplier.
+    /// </summary>
+    public float TerrainSpeedMultiplier
+    {
+        get => _terrainSpeedMultiplier;
+        set
+        {
+            if (!float.IsFinite(value) || value < 0.0f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    "Terrain speed multiplier must be finite and non-negative.");
+            }
+
+            _terrainSpeedMultiplier = value;
+        }
+    }
 
     public float MoveSpeed
     {
@@ -201,9 +222,14 @@ internal sealed class PlayerController
                 moveX /= length;
                 moveY /= length;
 
-                float deltaX = moveX * _moveSpeed * deltaTime;
-                float deltaY = moveY * _moveSpeed * deltaTime;
+                
+                
+                float effectiveMoveSpeed =
+                    _moveSpeed * _terrainSpeedMultiplier;
 
+                float deltaX = moveX * effectiveMoveSpeed * deltaTime;
+                float deltaY = moveY * effectiveMoveSpeed * deltaTime;
+                
                 // Resolve each axis independently to allow wall sliding.
                 MoveHorizontally(deltaX);
                 MoveVertically(deltaY);

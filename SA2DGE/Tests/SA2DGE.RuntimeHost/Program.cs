@@ -65,6 +65,8 @@ internal sealed class RuntimeGame : Game
     private Texture2D? _tilesetTexture;
     private Tileset? _tileset;
     private Tilemap? _tilemap;
+    private Vector2 _tilemapPosition;
+    private Vector2 _tileSize = new(32.0f, 32.0f);
     private BackgroundLayer? _backgroundLayer;
     private SpriteSheet? _soldierSpriteSheet;
     private SpriteAnimation? _testAnimation;
@@ -79,6 +81,7 @@ internal sealed class RuntimeGame : Game
     private const float CameraZoomStep = 0.1f;
     private const float CameraZoomTransitionSpeed = 6.0f;
     private readonly EnvironmentManager _environmentManager = new();
+    private TerrainInteractionManager? _terrainInteractionManager;
     
 
 
@@ -146,31 +149,100 @@ private static Rectangle[] BuildTilemapCollisionBounds(
 }
 
 
+
+private float GetTerrainSpeedMultiplier(Vector2 worldPosition)
+{
+    if (_tilemap is null)
+        return 1.0f;
+
+    float localX = worldPosition.X - _tilemapPosition.X;
+    float localY = worldPosition.Y - _tilemapPosition.Y;
+
+    int tileX = (int)MathF.Floor(localX / _tileSize.X);
+    int tileY = (int)MathF.Floor(localY / _tileSize.Y);
+
+    if (tileX < 0 || tileX >= _tilemap.Width ||
+        tileY < 0 || tileY >= _tilemap.Height)
+    {
+        return 1.0f;
+    }
+
+    TileDefinition? tile =
+        _tilemap.GetTileDefinition(tileX, tileY);
+
+    if (tile is null)
+        return 1.0f;
+
+    return tile.Properties.MovementSpeedMultiplier;
+}
+
+
+
+private TerrainType? GetPlayerTerrainType(Vector2 worldPosition)
+{
+    if (_tilemap is null)
+        return null;
+
+    float localX = worldPosition.X - _tilemapPosition.X;
+    float localY = worldPosition.Y - _tilemapPosition.Y;
+
+    int tileX = (int)MathF.Floor(localX / _tileSize.X);
+    int tileY = (int)MathF.Floor(localY / _tileSize.Y);
+
+    if (tileX < 0 || tileX >= _tilemap.Width ||
+        tileY < 0 || tileY >= _tilemap.Height)
+    {
+        return null;
+    }
+
+    return _tilemap.GetTerrainType(tileX, tileY);
+}
+
+
+
 private Texture2D CreateGroundTexture()
 {
-    const int width = 96;
+    const int width = 128;
     const int height = 32;
     
 
     byte[] pixels = new byte[width * height * 4];
 
+    
     for (int y = 0; y < height; y++)
     {
         for (int x = 0; x < width; x++)
         {
-            bool secondTile = x >= 32 && x < 64;
-            bool thirdTile = x >= 64;
+            int tileIndex = x / 32;
 
             int index = (y * width + x) * 4;
 
-            pixels[index] = thirdTile ? (byte)10 :
-                secondTile ? (byte)22 : (byte)18;
+            switch (tileIndex)
+            {
+                case 0: // Normal ground
+                    pixels[index] = 18;
+                    pixels[index + 1] = 48;
+                    pixels[index + 2] = 64;
+                    break;
 
-            pixels[index + 1] = thirdTile ? (byte)28 :
-                secondTile ? (byte)53 : (byte)48;
+                case 1: // Alternate ground
+                    pixels[index] = 22;
+                    pixels[index + 1] = 53;
+                    pixels[index + 2] = 69;
+                    break;
 
-            pixels[index + 2] = thirdTile ? (byte)38 :
-                secondTile ? (byte)69 : (byte)64;
+                case 2: // Boundary wall
+                    pixels[index] = 10;
+                    pixels[index + 1] = 28;
+                    pixels[index + 2] = 38;
+                    break;
+
+                case 3: // Slow terrain
+                    pixels[index] = 75;
+                    pixels[index + 1] = 55;
+                    pixels[index + 2] = 25;
+                    break;
+            }
 
             pixels[index + 3] = 255;
         }
@@ -246,23 +318,45 @@ public override void Initialize()
     _tileset = new Tileset(_tilesetTexture);
     
     
-    // Ground
+    // Normal ground
     _tileset.Add(
         0, 0, 0, 32, 32,
         isSolid: false,
-        terrainType: TerrainType.Ground);
+        terrainType: TerrainType.Ground,
+        properties: new TerrainProperties(
+            movementSpeedMultiplier: 1.0f,
+            blocksMovement: false));
 
 // Alternate ground
     _tileset.Add(
         1, 32, 0, 32, 32,
         isSolid: false,
-        terrainType: TerrainType.Ground);
+        terrainType: TerrainType.Ground,
+        properties: new TerrainProperties(
+            movementSpeedMultiplier: 1.0f,
+            blocksMovement: false));
 
 // Boundary wall
     _tileset.Add(
         2, 64, 0, 32, 32,
         isSolid: true,
-        terrainType: TerrainType.Wall);
+        terrainType: TerrainType.Wall,
+        properties: new TerrainProperties(
+            movementSpeedMultiplier: 1.0f,
+            blocksMovement: true));
+    
+    // Slow terrain
+    _tileset.Add(
+        3, 96, 0, 32, 32,
+        isSolid: false,
+        terrainType: TerrainType.Ground,
+        properties: new TerrainProperties(
+            movementSpeedMultiplier: 0.5f,
+            blocksMovement: false));
+    
+    
+    
+    
 
     Console.WriteLine(
         $"Ground tiles registered: {_tileset.Count}");
@@ -325,6 +419,15 @@ public override void Initialize()
             _tilemap.SetTile(x, y, 1);
         }
     }
+    
+    
+    // Stage 7.3.11: Create a slow terrain patch.
+    _tilemap.FillRectangle(
+        x: 22,
+        y: 6,
+        width: 6,
+        height: 6,
+        tileId: 3);
     
     // Stage 7.3.7: Create outer terrain boundary.
 
@@ -505,6 +608,11 @@ public override void Initialize()
         worldWidth: WorldWidth,
         worldHeight: WorldHeight);
     
+    _terrainInteractionManager = new TerrainInteractionManager();
+
+    _terrainInteractionManager.Register(
+        new DebugTerrainInteraction());
+    
     _camera!.Follow(_playerController.Position);
     
     _environmentManager.GenerateRandomized(
@@ -518,19 +626,16 @@ public override void Initialize()
     
     
     // Stage 7.3.8: Integrate tilemap collision.
-
-    Vector2 tilemapPosition = new(
-        (WorldWidth - (_tilemap!.Width * 32.0f)) / 2.0f,
-        (WorldHeight - (_tilemap.Height * 32.0f)) / 2.0f);
-
-    Vector2 tileSize = new(32.0f, 32.0f);
+    
+    _tilemapPosition = new Vector2(
+        (WorldWidth - (_tilemap!.Width * _tileSize.X)) / 2.0f,
+        (WorldHeight - (_tilemap.Height * _tileSize.Y)) / 2.0f);
 
     Rectangle[] tilemapCollisionBounds =
         BuildTilemapCollisionBounds(
             _tilemap,
-            tilemapPosition,
-            tileSize
-            );
+            _tilemapPosition,
+            _tileSize);
 
     _playerController.AddCollisionBounds(
         tilemapCollisionBounds);
@@ -540,6 +645,8 @@ public override void Initialize()
 
     Console.WriteLine(
         "Stage 4.7.5: Idle, Walk, and Run animations registered.");
+    
+    
     
     Console.WriteLine("Controls:");
     Console.WriteLine("  1 = Idle animation");
@@ -680,6 +787,9 @@ public override void Initialize()
     
     TestSpriteAnimation();
 }
+
+
+
 
 
 private void TestSpriteAnimation()
@@ -886,10 +996,22 @@ public override void Update(float deltaTime)
     }
     
     
+    
     if (_playerController is not null)
     {
+        Vector2 playerPosition = _playerController.Position;
+
+        _playerController.TerrainSpeedMultiplier =
+            GetTerrainSpeedMultiplier(playerPosition);
+
         _playerController.Update(deltaTime);
+
+        TerrainType? currentTerrain =
+            GetPlayerTerrainType(_playerController.Position);
+
+        _terrainInteractionManager?.Update(currentTerrain);
     }
+
     
     if (_camera is not null &&
         _playerController is not null &&

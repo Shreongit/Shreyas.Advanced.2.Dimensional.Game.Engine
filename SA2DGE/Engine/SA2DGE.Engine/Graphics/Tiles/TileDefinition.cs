@@ -28,13 +28,18 @@ public sealed class TileDefinition
     /// </summary>
     public TerrainType TerrainType { get; }
     
+    /// <summary>
+    /// Gets the gameplay properties associated with this tile.
+    /// </summary>
+    public TerrainProperties Properties { get; }
     
     
     public TileDefinition(
         int id,
         TextureRegion region,
         bool isSolid = false,
-        TerrainType terrainType = TerrainType.Ground)
+        TerrainType terrainType = TerrainType.Ground,
+        TerrainProperties? properties = null)
     {
         if (id < 0)
         {
@@ -54,5 +59,6 @@ public sealed class TileDefinition
         Region = region;
         IsSolid = isSolid;
         TerrainType = terrainType;
+        Properties = properties ?? new TerrainProperties();
     }
 }

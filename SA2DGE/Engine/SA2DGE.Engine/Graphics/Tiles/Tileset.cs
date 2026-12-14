@@ -71,7 +71,8 @@ public sealed class Tileset
         int width,
         int height,
         bool isSolid = false,
-        TerrainType terrainType = TerrainType.Ground)
+        TerrainType terrainType = TerrainType.Ground,
+        TerrainProperties? properties = null)
     {
         TextureRegion region = new(
             Texture,
@@ -84,12 +85,14 @@ public sealed class Tileset
             id,
             region,
             isSolid,
-            terrainType);
+            terrainType,
+            properties);
 
         Add(tile);
 
         return tile;
     }
+
 
     /// <summary>
     /// Removes a tile definition by ID.
